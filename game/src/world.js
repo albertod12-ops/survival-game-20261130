@@ -180,7 +180,7 @@ export function createWorld(random) {
     }
     for (let i = state.floats.length - 1; i >= 0; i -= 1) {
       const f = state.floats[i];
-      f.y -= 34 * dt;
+      f.y -= 55 * dt;
       f.life -= dt;
       if (f.life <= 0) state.floats.splice(i, 1);
     }

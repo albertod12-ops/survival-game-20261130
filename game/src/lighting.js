@@ -36,6 +36,29 @@ export function createLightingPainter(ctx) {
       ctx.beginPath(); ctx.arc(x, y, 150, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+    // Leaning smoke above each lit campfire + a warm rim light on the survivor,
+    // on the side facing the nearest fire (firelight vs. cold dusk/night).
+    for (const s of world.state.structures) {
+      if (s.kind !== 'campfire' || !s.lit) continue;
+      const sx = s.x - game.camera.x;
+      const sy = s.y - game.camera.y;
+      for (let i = 0; i < 4; i += 1) {
+        const ph = (time * 0.12 + i * 0.25) % 1;
+        const px = sx + 14 + ph * 26 + Math.sin(ph * 9 + i) * 5;
+        const py = sy - 26 - ph * 70;
+        ctx.fillStyle = `rgba(205,205,205,${0.16 * (1 - ph)})`;
+        ctx.beginPath(); ctx.arc(px, py, 7 + ph * 9, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const { fire } = world.nearestFire(player.x, player.y);
+    if (fire && fire.lit) {
+      const px = player.x - game.camera.x;
+      const py = player.y - game.camera.y;
+      const ang = Math.atan2(fire.y - player.y, fire.x - player.x);
+      ctx.strokeStyle = 'rgba(255,157,59,0.9)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(px, py, 24, ang - 1.1, ang + 1.1); ctx.stroke();
+    }
   }
 
   function drawNight(game, daylight) {

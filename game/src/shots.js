@@ -95,7 +95,7 @@ export function stageShot(name, game) {
     world.say('Night siege! Fuel 18 — stoke the fire [F] or freeze!');
     simulate(game, 1.2, false);
     // Frozen-motion juice must be fresh at capture time, not expired by the sim.
-    world.floatText(wolf.x, wolf.y - 30, '-22', '#ffffff', true);
+    world.floatText(wolf.x, wolf.y - 64, '-22', '#ffffff', true);
     world.burst(wolf.x, wolf.y, '#ff5a4e', 10, 140);
     return;
   }
@@ -151,7 +151,7 @@ export function stageShot(name, game) {
     boar.stateT = 0.7;
     boar.tx = player.x - 140;
     boar.ty = player.y + 50;
-    world.floatText(boar.x + 70, boar.y - 10, '-18', '#ffffff', true);
+    world.floatText(boar.x + 85, boar.y - 20, '-18', '#ffffff', true);
     world.burst(boar.x, boar.y, '#ffffff', 10, 150);
     return;
   }

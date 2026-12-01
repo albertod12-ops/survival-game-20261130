@@ -152,15 +152,18 @@ export function createHud(ctx) {
       const afford = player.inv.wood >= r.wood && player.inv.stone >= r.stone && player.inv.fiber >= r.fiber;
       ctx.fillStyle = selected ? '#ffd23e' : PALETTE.text;
       ctx.font = `bold 18px ${FONT}`;
+      ctx.textAlign = 'left';
       ctx.fillText(`[${r.key}] ${r.name}`, px + 14, ry + 6);
       ctx.fillStyle = afford ? PALETTE.good : PALETTE.danger;
       ctx.font = `bold 17px ${FONT}`;
       const cost = `${r.wood}🪵${r.stone ? ` ${r.stone}🪨` : ''}${r.fiber ? ` ${r.fiber}🌿` : ''}`;
-      ctx.fillText(cost, px + 152, ry + 6);
+      ctx.textAlign = 'right';
+      ctx.fillText(cost, px + 242, ry + 6);
+      ctx.textAlign = 'left';
     });
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = `bold 16px ${FONT}`;
-    ctx.fillText('Wood feeds fire, walls & traps', px + 12, py + 240);
+    ctx.font = `bold 18px ${FONT}`;
+    ctx.fillText('Wood feeds fire & traps', px + 12, py + 240);
 
     // --- Bottom: inventory hotbar, 5 slots of 76x68 ---
     const slots = [
@@ -192,10 +195,17 @@ export function createHud(ctx) {
       ctx.fillText(`${s.count}`, sx + bw / 2, by + 58);
     });
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffd23e';
+    // Selected row: cream text on a dark pill with an ember-orange left edge.
+    const selText = `Selected: ${RECIPES[player.selected].name}  —  [E] berry  [G] meat  [F] stoke  [Q] build`;
     ctx.font = `bold 18px ${FONT}`;
+    const selW = ctx.measureText(selText).width + 40;
+    ctx.fillStyle = 'rgba(12,20,14,0.88)';
+    roundRect(640 - selW / 2, by - 76, selW, 30, 8); ctx.fill();
+    ctx.fillStyle = '#f28c28';
+    ctx.fillRect(640 - selW / 2, by - 76, 6, 30);
+    ctx.fillStyle = '#fff3d6';
     ctx.textAlign = 'center';
-    ctx.fillText(`Selected: ${RECIPES[player.selected].name}  —  [E] berry  [G] meat  [F] stoke  [Q] build`, 640, by - 44);
+    ctx.fillText(selText, 640, by - 54);
     ctx.textAlign = 'left';
 
     // --- Message banner ---
@@ -211,12 +221,14 @@ export function createHud(ctx) {
       ctx.textAlign = 'left';
     }
 
-    // --- Controls hint ---
-    ctx.fillStyle = 'rgba(12,20,14,0.72)';
-    roundRect(14, 756, 396, 30, 8); ctx.fill();
+    // --- Controls hint: short enough to end before the hotbar starts (x=416) ---
+    ctx.font = `bold 18px ${FONT}`;
+    const hint = 'WASD move · Click chop/fight · Q build';
+    const hw = Math.ceil(ctx.measureText(hint).width) + 20;
+    ctx.fillStyle = 'rgba(12,20,14,0.82)';
+    roundRect(14, 756, hw, 30, 8); ctx.fill();
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = `16px ${FONT}`;
-    ctx.fillText('WASD move · Click chop / fight · 1-4 build · Q build', 24, 777);
+    ctx.fillText(hint, 24, 777);
     void dist;
   }
 

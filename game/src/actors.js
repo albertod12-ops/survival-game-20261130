@@ -5,6 +5,21 @@
 import { VIEW, PALETTE, FONT, RECIPES } from './config.js';
 
 export function createActorPainter(ctx, camera) {
+  // Dark pill behind a world label, so the name reads over trees, water or night.
+  function labelPill(text, x, y) {
+    ctx.font = `bold 17px ${FONT}`;
+    const w = ctx.measureText(text).width + 18;
+    const px = Math.max(w / 2 + 4, Math.min(VIEW.width - w / 2 - 4, x));
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.roundRect(px - w / 2, y - 19, w, 25, 7);
+    ctx.fill();
+    ctx.fillStyle = '#ffb08a';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, px, y);
+    ctx.textAlign = 'left';
+  }
+
   function drawWolf(wolf, night) {
     const x = wolf.x - camera.x;
     const y = wolf.y - camera.y;
@@ -30,8 +45,13 @@ export function createActorPainter(ctx, camera) {
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#101018';
     ctx.beginPath(); ctx.arc(38, 0, 3, 0, Math.PI * 2); ctx.fill();
+    // Hit-flash: rim light only — a pale-gold outer ring, never a white wash,
+    // so the wolf keeps its shape and glowing eyes while it is hit.
     if (flashWolf) {
-      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.55, wolf.flash * 2.5)})`;
+      ctx.strokeStyle = '#fff4cc';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 32, 18, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,244,204,0.18)';
       ctx.beginPath(); ctx.ellipse(0, 0, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
@@ -41,11 +61,11 @@ export function createActorPainter(ctx, camera) {
       ctx.fillStyle = '#ff5a4e';
       ctx.fillRect(x - 21, y - 37, 42 * (wolf.health / 30), 6);
     }
-    ctx.fillStyle = '#ffb08a';
-    ctx.font = `bold 17px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('🐺 WOLF', x, y - 46);
-    ctx.textAlign = 'left';
+    // Off-screen wolves get only the edge arrow (drawThreatArrows), never a
+    // label pill clamped onto the screen edge.
+    if (x > -20 && x < VIEW.width + 20 && y > -20 && y < VIEW.height + 20) {
+      labelPill('🐺 WOLF', x, y - 46);
+    }
   }
 
   function drawBoar(boar) {
@@ -54,8 +74,7 @@ export function createActorPainter(ctx, camera) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(boar.angle);
-    // Hit-flash: a translucent white wash over the boar, never a replacement blob.
-    const flashBoar = boar.flash > 0;
+    // Hit-flash is drawn as a rim light with the body below, never a white wash.
     // Telegraph: a red dashed charge line while it aims.
     ctx.restore();
     if (boar.state === 'telegraph') {
@@ -73,30 +92,74 @@ export function createActorPainter(ctx, camera) {
       ctx.fillText('!', x, y + 54);
       ctx.textAlign = 'left';
     }
+    // Mire-Boar, redrawn as a boar: wedge body with a high front shoulder hump,
+    // bristled crest, blunt terracotta snout, oversized ivory tusks curving out
+    // of the silhouette, short legs and a tufted tail. Dark umber, never grey.
+    const flashBoar = boar.flash > 0;
+    const bodyFill = flashBoar ? '#8a624b' : PALETTE.boar;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(boar.angle);
+    ctx.strokeStyle = PALETTE.outline;
+    ctx.lineWidth = 2.5;
+    // Legs + hooves (behind the body).
     ctx.fillStyle = PALETTE.boarDark;
-    ctx.beginPath(); ctx.ellipse(-20, 0, 10, 5, -0.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = PALETTE.boar;
-    ctx.beginPath(); ctx.ellipse(0, 0, 30, 18, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(30, 0, 13, 0, Math.PI * 2); ctx.fill();
-    // Horns.
-    ctx.fillStyle = '#e8e0c8';
-    ctx.beginPath(); ctx.moveTo(34, -8); ctx.lineTo(46, -16); ctx.lineTo(40, -4); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(34, 8); ctx.lineTo(46, 16); ctx.lineTo(40, 4); ctx.closePath(); ctx.fill();
-    // Bristled mane.
-    ctx.fillStyle = PALETTE.boarDark;
-    ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(8, -24); ctx.lineTo(20, -14); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffd23e';
-    ctx.beginPath(); ctx.arc(34, -4, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(34, 5, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#2c1c0e';
-    ctx.beginPath(); ctx.arc(42, 0, 3.4, 0, Math.PI * 2); ctx.fill();
-    if (flashBoar) {
-      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.55, boar.flash * 2.5)})`;
-      ctx.beginPath(); ctx.ellipse(0, 0, 34, 18, 0, 0, Math.PI * 2); ctx.fill();
+    for (const lx of [-18, -6, 10, 20]) {
+      for (const ly of [-11, 11]) {
+        ctx.beginPath(); ctx.ellipse(lx, ly, 4.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+      }
     }
+    // Tail with a tuft.
+    ctx.strokeStyle = PALETTE.boarDark;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-30, 0); ctx.quadraticCurveTo(-40, -4, -38, -12); ctx.stroke();
+    ctx.fillStyle = PALETTE.boarDark;
+    ctx.beginPath(); ctx.arc(-38, -13, 4, 0, Math.PI * 2); ctx.fill();
+    // Rear body + high shoulder hump: a wedge, wide and tall at the front.
+    ctx.strokeStyle = PALETTE.outline;
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath(); ctx.ellipse(-12, 0, 22, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(10, -4, 19, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Back highlight.
+    ctx.fillStyle = PALETTE.boarHi;
+    ctx.beginPath(); ctx.ellipse(8, -14, 12, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+    // Bristled crest: 5 spikes along the shoulder-to-rump line.
+    ctx.fillStyle = PALETTE.boarDark;
+    ctx.beginPath();
+    ctx.moveTo(-26, -12);
+    ctx.lineTo(-20, -24); ctx.lineTo(-14, -14);
+    ctx.lineTo(-8, -26); ctx.lineTo(-2, -15);
+    ctx.lineTo(4, -26); ctx.lineTo(10, -15);
+    ctx.lineTo(16, -24); ctx.lineTo(20, -13);
+    ctx.lineTo(22, -8); ctx.lineTo(-26, -8);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Hit-flash: a pale-gold rim OUTSIDE the outline, never a white wash.
+    // Tusks, snout and eyes below are drawn after it, so they stay crisp.
+    if (flashBoar) {
+      ctx.strokeStyle = '#fff4cc';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, -2, 37, 23, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // Head, blunt snout, ears.
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath(); ctx.arc(30, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PALETTE.boarDark;
+    ctx.beginPath(); ctx.moveTo(24, -11); ctx.lineTo(27, -21); ctx.lineTo(31, -11); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(32, -10); ctx.lineTo(36, -20); ctx.lineTo(39, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PALETTE.boarSnout;
+    ctx.beginPath(); ctx.moveTo(36, -8); ctx.lineTo(51, -6); ctx.lineTo(51, 6); ctx.lineTo(36, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1a100c';
+    ctx.beginPath(); ctx.arc(48, -2.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(48, 2.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    // Oversized ivory tusks curving up and out of the snout silhouette.
+    ctx.fillStyle = PALETTE.boarTusk;
+    ctx.beginPath(); ctx.moveTo(42, -6); ctx.quadraticCurveTo(58, -18, 60, -2); ctx.quadraticCurveTo(52, -3, 44, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(42, 6); ctx.quadraticCurveTo(58, 18, 60, 2); ctx.quadraticCurveTo(52, 3, 44, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Red eyes under a downturned brow.
+    ctx.fillStyle = '#ff4d24';
+    ctx.beginPath(); ctx.arc(33, -4, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(33, 5, 3, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     if (boar.health < 45) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -104,11 +167,9 @@ export function createActorPainter(ctx, camera) {
       ctx.fillStyle = '#ff5a4e';
       ctx.fillRect(x - 23, y - 41, 46 * (boar.health / 45), 6);
     }
-    ctx.fillStyle = '#ffb08a';
-    ctx.font = `bold 17px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('🐗 MIRE-BOAR', x, boar.state === 'telegraph' ? y - 66 : y - 50);
-    ctx.textAlign = 'left';
+    if (x > -20 && x < VIEW.width + 20 && y > -20 && y < VIEW.height + 20) {
+      labelPill('🐗 MIRE-BOAR', x, boar.state === 'telegraph' ? y - 66 : y - 50);
+    }
   }
 
   function drawPlayer(player, time) {
@@ -154,11 +215,7 @@ export function createActorPainter(ctx, camera) {
       ctx.fillStyle = PALETTE.fireCore;
       ctx.beginPath(); ctx.arc(tx, ty - 5, 4, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#fff';
-    ctx.font = `bold 18px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('YOU', x, y - 32);
-    ctx.textAlign = 'left';
+    labelPill('YOU', x, y - 32);
   }
 
   function drawParticles(world) {

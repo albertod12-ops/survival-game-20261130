@@ -223,10 +223,13 @@ export function createTerrainPainter(ctx, camera) {
     roundRect(x - fw / 2, y - 66, fw, 13, 6); ctx.fill();
     ctx.fillStyle = s.fuel > 25 ? '#ff9d2e' : '#ff5a4e';
     roundRect(x - fw / 2 + 1.5, y - 64.5, (fw - 3) * Math.max(0, s.fuel / 100), 10, 5); ctx.fill();
+    ctx.font = `bold 18px ${FONT}`;
+    const fw2 = ctx.measureText(`FUEL ${Math.ceil(s.fuel)}${raining ? ' 🌧' : ''}`).width + 16;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    roundRect(x - fw2 / 2, y - 98, fw2, 24, 7); ctx.fill();
     ctx.fillStyle = '#ffd23e';
-    ctx.font = `bold 15px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(`FUEL ${Math.ceil(s.fuel)}${raining ? ' 🌧' : ''}`, x, y - 72);
+    ctx.fillText(`FUEL ${Math.ceil(s.fuel)}${raining ? ' 🌧' : ''}`, x, y - 80);
     ctx.textAlign = 'left';
   }
 
